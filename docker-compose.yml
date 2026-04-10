@@ -1,0 +1,65 @@
+services:
+
+  # ── PostgreSQL database ──────────────────────────────────────────────────────
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB:       taskdb
+      POSTGRES_USER:     postgres
+      POSTGRES_PASSWORD: password
+    volumes:
+      # Named volume so data persists across `docker-compose down` / `up`
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Redis (message broker for rq) ───────────────────────────────────────────
+  redis:
+    image: redis:7
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ── Flask web server ─────────────────────────────────────────────────────────
+  app:
+    build: .
+    ports:
+      - "5001:5000"
+    environment:
+      DATABASE_URL: postgresql://postgres:password@db:5432/taskdb
+      REDIS_URL:    redis://redis:6379
+      FLASK_APP:    app
+      FLASK_ENV:    development
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    # Run migrations then start the server
+    command: >
+      sh -c "flask db init 2>/dev/null || true &&
+             flask db migrate -m 'initial' 2>/dev/null || true &&
+             flask db upgrade &&
+             flask run --host=0.0.0.0"
+
+  # ── rq worker ────────────────────────────────────────────────────────────────
+  worker:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://postgres:password@db:5432/taskdb
+      REDIS_URL:    redis://redis:6379
+      FLASK_APP:    app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: python worker.py
+
+volumes:
+  postgres_data:
