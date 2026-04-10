@@ -22,7 +22,7 @@ class CategorySchema(Schema):
     id         = fields.Int(dump_only=True)
     name       = fields.Str(required=True, validate=validate.Length(min=1, max=50))
     color      = fields.Str(load_default=None, allow_none=True)
-    task_count = fields.Int(dump_only=True)   # computed in Category.to_dict()
+    task_count = fields.Int(dump_only=True)   
 
     @validates("color")
     def validate_color(self, value, **kwargs):
@@ -34,8 +34,7 @@ class CategorySchema(Schema):
 # ── Task Schemas ──────────────────────────────────────────────────────────────
 
 class TaskSchema(Schema):
-    """Used for POST (create) and for serializing task responses."""
-
+    
     id          = fields.Int(dump_only=True)
     title       = fields.Str(required=True, validate=validate.Length(min=1, max=100))
     description = fields.Str(
@@ -56,7 +55,7 @@ class TaskSchema(Schema):
 
 
 class TaskUpdateSchema(Schema):
-    """Used for PUT (update) — every field is optional."""
+    """Used for PUT (update)"""
 
     title       = fields.Str(validate=validate.Length(min=1, max=100))
     description = fields.Str(allow_none=True, validate=validate.Length(max=500))

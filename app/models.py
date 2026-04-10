@@ -9,7 +9,6 @@ class Category(db.Model):
     name  = db.Column(db.String(50), nullable=False, unique=True)
     color = db.Column(db.String(7), nullable=True)
 
-    # One Category → many Tasks (same backref pattern as lab-4)
     tasks = db.relationship('Task', backref='category', lazy=True)
 
     def to_dict(self):

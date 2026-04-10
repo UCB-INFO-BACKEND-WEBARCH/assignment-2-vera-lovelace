@@ -62,7 +62,6 @@ def create_category():
     category_data = category_schema.load(data)
 
     # Business rule: name must be unique — checked against db state, not schema
-    # (Same separation of concerns as lab-3: schema = shape, route = state)
     existing = Category.query.filter_by(name=category_data['name']).first()
     if existing:
         return jsonify({'errors': {'name': ['Category with this name already exists.']}}), 400
